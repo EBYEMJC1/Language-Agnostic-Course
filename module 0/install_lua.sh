@@ -4,7 +4,67 @@
 # Activate afterward: source .lua-env/bin/activate
 # No sudo, Conda, or system-wide Lua installation is required.
 
-# Stop on errors, undefined variables, or failed pipeline commands.
+# UNDERSTANDING THE SHEBANG AND CHOOSING THE SHELL
+# The first line, #!/usr/bin/env bash, is called a shebang.
+# When this executable file is run directly, the operating system uses
+# /usr/bin/env to find bash on PATH and runs the script with that interpreter.
+# A shell is a program that interprets commands; Bash is one such shell.
+# sh is another shell command and may refer to Dash, Bash, or another shell.
+# On many Ubuntu/Debian systems, sh points to Dash, not Bash.
+# Different shells support different syntax and options.
+#
+# Correct ways to run this installer:
+#   bash install_lua.sh       # Explicitly select the Bash interpreter.
+# Or:
+#   chmod +x install_lua.sh   # Give the file execute permission.
+#   ./install_lua.sh          # Run directly using the shebang.
+# The ./ means to look for the file in the current working directory.
+#
+# Do NOT run: sh install_lua.sh
+# Explicitly selecting sh bypasses the shebang's interpreter selection.
+# A shell such as Dash may not understand Bash's pipefail, [[ ... ]],
+# BASH_SOURCE, or source. Removing pipefail alone will not make this
+# script compatible with sh.
+# A typical error in shells without pipefail is:
+#   install_lua.sh: 8: set: Illegal option -o pipefail
+# The line number depends on the version of the script.
+
+# CHECK THAT BASH IS RUNNING BEFORE USING BASH-SPECIFIC FEATURES
+# BASH_VERSION is a variable Bash automatically defines.
+# ${BASH_VERSION:-} substitutes an empty string if it is unset or empty.
+# [ ... ] is a test command understood by POSIX shells as well as Bash.
+# -z tests whether the supplied string has zero length.
+# Double quotes preserve the value as one argument, even if it is empty.
+# if runs the following block when the test succeeds (exit status 0).
+# >&2 sends the message to standard error (file descriptor 2), rather
+# than standard output (file descriptor 1).
+# exit 1 ends the script with a nonzero status, indicating failure.
+# fi marks the end of the conditional.
+if [ -z "${BASH_VERSION:-}" ]; then
+    echo "Error: This installer requires Bash, not sh." >&2
+    echo "Run: bash install_lua.sh" >&2
+    exit 1
+fi
+
+# ENABLE STRICT ERROR HANDLING
+# set changes shell options. The following line combines three options:
+#   set -e           Exit on many unhandled command failures. There are
+#                    exceptions, such as commands tested by if or !.
+#   set -u           Treat most expansions of unset variables as errors.
+#   set -o pipefail  Make a pipeline fail if any of its commands fail.
+#                    Its status is the rightmost nonzero command status,
+#                    or zero if all commands succeed.
+# -e and -u are supported by POSIX sh; pipefail is not supported by
+# some sh implementations (including many versions of Dash).
+#
+# A pipeline connects the output of one command to the input of another:
+#   false | true
+# false returns status 1; true returns status 0. Without pipefail, the
+# pipeline normally returns 0 (the last command's status). With pipefail,
+# it returns 1. Together with -e, an unhandled failure can stop the script.
+# This is useful for installers: for example, if a command in the checksum
+# verification pipeline fails, we do not want to silently continue.
+# These options help detect errors but do not guarantee all errors are caught.
 set -euo pipefail
 
 # Pin the exact release so everyone gets the same Lua version.

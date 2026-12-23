@@ -1,0 +1,55 @@
+# Source this file in Bash: source .lua-env/bin/activate
+# Sourcing changes the current shell; running it as a separate process
+# would not change the PATH of the shell you are using.
+if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
+    echo "Use: source .lua-env/bin/activate" >&2
+    exit 1
+fi
+
+# Avoid stacking multiple activations in the same shell.
+if declare -F deactivate_lua >/dev/null; then
+    deactivate_lua
+fi
+
+# Remember the old settings so deactivation can restore them.
+_LUA_OLD_PATH="$PATH"
+_LUA_OLD_PATH_54="${LUA_PATH_5_4-}"
+_LUA_OLD_CPATH_54="${LUA_CPATH_5_4-}"
+_LUA_HAD_PATH_54="${LUA_PATH_5_4+x}"
+_LUA_HAD_CPATH_54="${LUA_CPATH_5_4+x}"
+
+# Locate the environment based on this activation file's location.
+export LUA_ENV_ACTIVE="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
+
+# PATH is the ordered list of directories searched for commands.
+# Putting our bin directory first makes 'lua' use this installation.
+export PATH="$LUA_ENV_ACTIVE/bin:$PATH"
+
+# Lua searches these paths for Lua modules (.lua) and native modules (.so).
+# Explicit paths keep the standard module lookup project-local, while
+# still allowing modules in the current working directory.
+export LUA_PATH_5_4="$LUA_ENV_ACTIVE/share/lua/5.4/?.lua;$LUA_ENV_ACTIVE/share/lua/5.4/?/init.lua;./?.lua;./?/init.lua"
+export LUA_CPATH_5_4="$LUA_ENV_ACTIVE/lib/lua/5.4/?.so;./?.so"
+
+# Restore the shell's original settings when finished.
+deactivate_lua() {
+    export PATH="$_LUA_OLD_PATH"
+    if [[ "$_LUA_HAD_PATH_54" == x ]]; then
+        export LUA_PATH_5_4="$_LUA_OLD_PATH_54"
+    else
+        unset LUA_PATH_5_4
+    fi
+    if [[ "$_LUA_HAD_CPATH_54" == x ]]; then
+        export LUA_CPATH_5_4="$_LUA_OLD_CPATH_54"
+    else
+        unset LUA_CPATH_5_4
+    fi
+    unset LUA_ENV_ACTIVE _LUA_OLD_PATH _LUA_OLD_PATH_54 _LUA_OLD_CPATH_54
+    unset _LUA_HAD_PATH_54 _LUA_HAD_CPATH_54
+    unset -f deactivate_lua
+    hash -r
+}
+
+# Clear Bash's cached command locations and report the active version.
+hash -r
+lua -v
